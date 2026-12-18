@@ -16,8 +16,8 @@ Never add licence, plan, Prime or paid-tier code. Never consult Plane Commercial
    `apps/api/plane/urls.py`, `apps/api/plane/utils/instance_config_variables/core.py`,
    any upstream `Dockerfile.*`, `LICENSE.txt`, `COPYRIGHT.txt`.
    The only way to change an upstream file outside a seam is a patch in `patches/`.
-   Patch ceiling (owner gate H6, last re-opened 2026-12-18): 8 patch files, 21 hunks, 37 added lines, 0 deleted upstream lines
-   (sole exception: patch 0005 replaces the PyJWT pin; drop it when upstream ships >= 2.14.0).
+   Patch ceiling (owner gate H6, last re-opened 2026-12-18): 8 patch files, 22 hunks, 38 added lines, 0 deleted upstream lines
+   (sole exception: patch 0005 replaces the PyJWT and Django pins; drop each when upstream ships PyJWT >= 2.14.0 / Django >= 5.2.20).
 2. Seams you may edit: `apps/web/app/routes/extended.ts`, `apps/web/app/routes/redirects/extended/index.ts`,
    `apps/admin/providers/extended.tsx`, `apps/web/core/hooks/oauth/extended.tsx`,
    `apps/api/plane/utils/instance_config_variables/extended.py`, `apps/web/core/store/pages/extended-base-page.ts`,

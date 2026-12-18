@@ -21,3 +21,11 @@ CVE-2026-114125 exp:2026-12-31
 # tinypool: vitest worker pool (test tooling); never executed in production.
 CVE-2026-104848 exp:2026-12-31
 CVE-2026-104849 exp:2026-12-31
+
+# 2026-12-18 — owner-approved time-boxed exceptions (live and space images, upstream v1.4.3 Node deps).
+# cross-spawn: command injection only on Windows when spawning .bat/.cmd files; the images are Linux
+# and no runtime code spawns batch files.
+CVE-2026-137199 exp:2026-12-31
+# vite: RCE via the `__vite-browser-external` virtual module of the dev server; vite is build tooling
+# only, live runs `node apps/live` and space runs `react-router-serve`, neither starts a vite server.
+CVE-2026-140097 exp:2026-12-31
