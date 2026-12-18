@@ -10,8 +10,8 @@
 - Overlay code lives only in: `apps/api/plane/ext/`, `apps/api/plane/settings/bp.py`,
   `apps/web/core/ext/`, `apps/web/app/ext/`, and upstream's `extended.*` seam files.
 - Any other upstream file changes only through `patches/NNNN-*.patch`, applied at build time.
-  Owner-approved ceiling (gate H6, re-opened and approved 11 Nov 2026, again 16 Nov 2026 for 0006, 26 Nov 2026 for the Attendance nav entry, 27 Nov 2026 for bulk edit):
-  7 patch files, 17 hunks, 33 added lines; 0 deleted upstream lines except the one-line dependency pin replaced by patch 0005.
+  Owner-approved ceiling (gate H6, re-opened and approved 11 Nov 2026, again 16 Nov 2026 for 0006, 26 Nov 2026 for the Attendance nav entry, 27 Nov 2026 for bulk edit, 18 Dec 2026 for the update-error reason):
+  8 patch files, 21 hunks, 37 added lines; 0 deleted upstream lines except the one-line dependency pin replaced by patch 0005.
   Exceeding any figure re-opens the gate. Patch 0005 is dropped when upstream pins PyJWT >= 2.14.0.
 - `scripts/check-fork-discipline.sh` (CI job `discipline`) enforces forbidden paths, migration
   location, SPDX headers and the no-licence-code rule, and prints the ledger below.
@@ -27,6 +27,7 @@
 | 0005 | PyJWT 2.14.0 (CVE-2026-102268) | apps/api/requirements/base.txt | 1 | 1 (replaces 1) | FR-EXT-112 | approved, temporary |
 | 0006 | peek ext panel | apps/web/core/components/issues/peek-overview/properties.tsx | 2 | 2 | FR-EXT-020/022 | approved 2026-11-16 |
 | 0007 | bulk edit alias | apps/web/vite.config.ts (resolve.alias: bulk gate + bulk bar → core/ext/bulk) | 1 | 2 | FR-EXT-090 | approved 2026-11-27 |
+| 0008 | update-error reason | apps/web/core/components/issues/{issue-detail,peek-overview}/root.tsx (update catch → core/ext/utils/update-error) | 4 | 4 | FR-EXT-012a | approved 2026-12-18 |
 | seam | extended routes | apps/web/app/routes/extended.ts (seam, edited directly) | — | — | FR-EXT-060 | n/a |
 
 ## Images and registry

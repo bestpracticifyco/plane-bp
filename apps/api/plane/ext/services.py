@@ -278,13 +278,34 @@ def needs_module(issue):
 
     BP Accounting keeps Function as the project's modules, not a property (owner, 2026-11-15), so the
     "Function is required" gate checks module membership. Projects without modules are never blocked.
+    A sub-item counts as being in its parent's module (owner, 2026-12-18; ITSUPPORT-20).
     """
-    from plane.db.models import Module, ModuleIssue
+    from plane.db.models import Module
 
-    active = Module.objects.filter(project_id=issue.project_id, archived_at__isnull=True)
-    if not active.exists():
+    if not Module.objects.filter(project_id=issue.project_id, archived_at__isnull=True).exists():
         return False
-    return not ModuleIssue.objects.filter(issue_id=issue.id, module__in=active).exists()
+    return not in_module_via_parents(issue.project_id, issue.id, issue.parent_id)
+
+
+MAX_PARENT_DEPTH = 5
+
+
+def in_module_via_parents(project_id, issue_id=None, parent_id=None):
+    """True when the item (if saved) or one of its ancestors, up to MAX_PARENT_DEPTH levels up, is in
+    an active module of `project_id`."""
+    from plane.db.models import Issue, ModuleIssue
+
+    chain = [str(issue_id)] if issue_id else []
+    nxt = str(parent_id) if parent_id else None
+    for _ in range(MAX_PARENT_DEPTH):
+        if not nxt or nxt in chain:  # top reached, or a parent cycle
+            break
+        chain.append(nxt)
+        up = Issue.issue_objects.filter(pk=nxt, project_id=project_id).values_list("parent_id", flat=True).first()
+        nxt = str(up) if up else None
+    return ModuleIssue.objects.filter(
+        issue_id__in=chain, module__project_id=project_id, module__archived_at__isnull=True
+    ).exists()
 
 
 def missing_required(issue):
