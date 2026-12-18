@@ -167,6 +167,52 @@ def test_ac_012a_module_required_to_leave_backlog(people, project, issue, states
     _start(issue, states, people["member"])  # now allowed
 
 
+def test_sub_item_counts_as_in_its_parents_module(people, project, issue, states, ws):
+    """ITSUPPORT-20: SULE-31 (no module) under SULE-15 (General Ledger) could not leave Open."""
+    from rest_framework.exceptions import ValidationError
+
+    from plane.db.models import Issue, ModuleIssue
+
+    services.set_flags(ws.id, {"ext.require_module": True})
+    gl = _module(project, "General Ledger")
+    old = _module(project, "Payroll", archived=True)
+    mk = lambda name, parent: Issue.objects.create(  # noqa: E731
+        name=name, project=project, workspace=ws, state=states["backlog"], parent=parent
+    )
+    child = mk("Bank statement", issue)
+    grandchild = mk("Statement for May", child)
+
+    ModuleIssue.objects.create(module=old, issue=issue, project=project, workspace=ws)  # archived: does not count
+    with pytest.raises(ValidationError):
+        _start(child, states, people["member"])
+
+    ModuleIssue.objects.create(module=gl, issue=issue, project=project, workspace=ws)
+    _start(child, states, people["member"])
+    _start(grandchild, states, people["member"])
+
+
+def test_parent_cycle_does_not_loop(project, issue, states, ws):
+    from plane.db.models import Issue
+
+    _module(project, "General Ledger")
+    other = Issue.objects.create(name="B", project=project, workspace=ws, state=states["backlog"], parent=issue)
+    Issue.objects.filter(pk=issue.pk).update(parent=other)  # bad data: A -> B -> A
+    issue.refresh_from_db()
+    assert services.needs_module(issue) is True
+
+
+def test_sub_item_created_into_a_work_state_under_a_module_parent(people, project, issue, states, ws, no_celery):
+    from plane.db.models import ModuleIssue
+
+    services.set_flags(ws.id, {"ext.require_module": True})
+    gl = _module(project, "General Ledger")
+    member, started = people["member"], str(states["started"].id)
+    assert _create(member, project, state_id=started, parent_id=str(issue.id)).status_code == 400
+    ModuleIssue.objects.create(module=gl, issue=issue, project=project, workspace=ws)
+    assert _create(member, project, state_id=started, parent_id=str(issue.id)).status_code == 201
+    assert _create(member, project, state_id=started, parent_id="not-a-uuid").status_code != 500
+
+
 def test_module_guard_skips_projects_without_modules(people, issue, states, ws):
     services.set_flags(ws.id, {"ext.require_module": True})
     _start(issue, states, people["member"])  # AF Training style: no modules, never blocked

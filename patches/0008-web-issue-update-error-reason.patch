@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Best Practicify LLC. This file is part of a fork of Plane (https://github.com/makeplane/plane).
+# Title: work-item update toast shows the refusal reason (e.g. the module rule) instead of "update failed"
+# Insertion point: apps/web/core/components/issues/{issue-detail,peek-overview}/root.tsx (update catch)
+# Upstream tag: v1.4.3
+# Hunks: 4  Added lines: 4  Deleted lines: 0
+# FR: FR-EXT-012a (ITSUPPORT-20)
+# Owner approval: 2026-12-18 (gate H6 re-opened: 8 patch files, 21 hunks, 37 added lines)
+diff --git a/apps/web/core/components/issues/issue-detail/root.tsx b/apps/web/core/components/issues/issue-detail/root.tsx
+index 72484c696..737a8dece 100644
+--- a/apps/web/core/components/issues/issue-detail/root.tsx
++++ b/apps/web/core/components/issues/issue-detail/root.tsx
+@@ -26,6 +26,7 @@ import { useAppRouter } from "@/hooks/use-app-router";
+ import { IssuePeekOverview } from "../peek-overview";
+ import { IssueMainContent } from "./main-content";
+ import { IssueDetailsSidebar } from "./sidebar";
++import { extUpdateFailedToast } from "@/ext/utils/update-error";
+ 
+ export type TIssueOperations = {
+   fetch: (workspaceSlug: string, projectId: string, issueId: string, loader?: boolean) => Promise<void>;
+@@ -96,6 +97,7 @@ export const IssueDetailRoot = observer(function IssueDetailRoot(props: TIssueDe
+           await updateIssue(workspaceSlug, projectId, issueId, data);
+         } catch (error) {
+           console.log("Error in updating issue:", error);
++          if (extUpdateFailedToast(error)) return; // bp: show the refusal reason
+           setToast({
+             title: t("common.error.label"),
+             type: TOAST_TYPE.ERROR,
+diff --git a/apps/web/core/components/issues/peek-overview/root.tsx b/apps/web/core/components/issues/peek-overview/root.tsx
+index b607158d8..cd2331e1b 100644
+--- a/apps/web/core/components/issues/peek-overview/root.tsx
++++ b/apps/web/core/components/issues/peek-overview/root.tsx
+@@ -23,6 +23,7 @@ import { useWorkItemProperties } from "@/hooks/use-issue-properties";
+ // local imports
+ import type { TIssueOperations } from "../issue-detail";
+ import { IssueView } from "./view";
++import { extUpdateFailedToast } from "@/ext/utils/update-error";
+ 
+ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWorkItemPeekOverview) {
+   const {
+@@ -84,6 +85,7 @@ export const IssuePeekOverview = observer(function IssuePeekOverview(props: IWor
+               return;
+             })
+             .catch((_error) => {
++              if (extUpdateFailedToast(_error)) return; // bp: show the refusal reason
+               setToast({
+                 title: t("toast.error"),
+                 type: TOAST_TYPE.ERROR,

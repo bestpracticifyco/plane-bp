@@ -24,6 +24,22 @@ type Props = {
 
 const asArray = (v: TExtValue): string[] => (Array.isArray(v) ? v : v ? [v] : []);
 
+/** A stored instant (ISO, UTC) as a datetime-local input value in the viewer's own time zone. */
+const toLocalInput = (iso: string): string => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+const viewerTimeZone = (): string => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return "";
+  }
+};
+
 /** Type-appropriate editor for one plane_ext property value (FR-EXT-020/022). */
 export const ExtValueEditor = observer(function ExtValueEditor(props: Props) {
   const { workspaceSlug, projectId, issueId, definition: d, disabled, variant = "sidebar" } = props;
@@ -116,12 +132,14 @@ export const ExtValueEditor = observer(function ExtValueEditor(props: Props) {
     );
   }
 
-  // text and datetime: plain inputs, saved on blur when changed.
+  // text and datetime: plain inputs, saved on blur when changed. A datetime is shown and typed in the
+  // viewer's own time zone and stored as UTC (ITSUPPORT-29).
   const isDateTime = d.type === "datetime";
-  const shown = draft ?? (typeof value === "string" ? (isDateTime ? value.slice(0, 16) : value) : "");
+  const shown = draft ?? (typeof value === "string" ? (isDateTime ? toLocalInput(value) : value) : "");
   return (
     <input
       type={isDateTime ? "datetime-local" : "text"}
+      title={isDateTime ? `Your local time (${viewerTimeZone()})` : undefined}
       className="h-7.5 w-full rounded-sm border-0 bg-transparent px-2 text-body-xs-regular text-primary outline-none placeholder:text-placeholder hover:bg-layer-transparent-hover focus:bg-layer-transparent-hover disabled:cursor-not-allowed"
       placeholder="Empty"
       value={shown}

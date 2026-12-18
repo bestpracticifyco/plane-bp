@@ -104,6 +104,16 @@ def test_one_refused_item_changes_nothing(client_for, people, ws, project, state
         assert (i.state_id, i.priority) == (states["backlog"].id, "none")  # item 0 rolled back too
 
 
+def test_sub_items_pass_the_module_rule_through_their_parent(client_for, people, ws, project, states, items):
+    services.set_flags(ws.id, {"ext.require_module": True})
+    gl = Module.objects.create(name="General Ledger", project=project, workspace=ws)
+    ModuleIssue.objects.create(issue=items[0], module=gl, project=project, workspace=ws)
+    Issue.objects.filter(pk__in=[items[1].pk, items[2].pk]).update(parent=items[0])
+    r = _post(client_for(people["member"]), ws, project, items, {"state_id": str(states["started"].id)})
+    assert r.status_code == 200, r.data
+    assert all(Issue.objects.get(pk=i.pk).state_id == states["started"].id for i in items)
+
+
 def test_module_and_status_together_pass_the_module_rule(client_for, people, ws, project, states, items, calls):
     services.set_flags(ws.id, {"ext.require_module": True})
     gl = Module.objects.create(name="General Ledger", project=project, workspace=ws)

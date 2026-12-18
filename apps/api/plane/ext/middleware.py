@@ -91,6 +91,12 @@ class RequireModuleMiddleware:
             return None
         if not Module.objects.filter(project_id=project_id, archived_at__isnull=True).exists():
             return None
+        parent_id = data.get("parent_id") or data.get("parent")
+        try:
+            if parent_id and services.in_module_via_parents(project_id, parent_id=str(parent_id)):
+                return None  # a sub-item counts as being in its parent's module
+        except (ValueError, ValidationError):
+            return None
         return MODULE_REQUIRED
 
 
