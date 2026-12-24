@@ -27,3 +27,10 @@ def spawn_recurrence(rule_id, reason, completed_on=None):
     day = dt.date.fromisoformat(completed_on) if completed_on else None
     issue = recurring.spawn(rule_id, reason, completed_on=day)
     return str(issue.id) if issue else None
+
+
+@shared_task(name="plane.ext.tasks.email_intake_admins")
+def email_intake_admins(intake_issue_id):
+    from . import intake_notify
+
+    return intake_notify.email_admins(intake_issue_id)

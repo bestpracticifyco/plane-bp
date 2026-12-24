@@ -40,6 +40,7 @@ FLAG_DEFAULTS = {
     "ext.intake_events": False,  # webhook event when someone submits to a project's Intake (AI first-pass triage)
     "ext.attendance": False,  # Clock in / Clock out into each person's own Staff file
     "ext.bulk_edit": False,  # select many work items and change status/priority/assignees/... at once
+    "ext.intake_notify": False,  # project Admins are subscribed to (and notified of) every new Intake submission
 }
 _FLAG_CACHE_SECONDS = 60
 
