@@ -12,3 +12,4 @@ apps/web/core/components/issues/peek-overview/properties.tsx
 apps/web/vite.config.ts
 apps/web/core/components/issues/issue-detail/root.tsx
 apps/web/core/components/issues/peek-overview/root.tsx
+apps/proxy/Dockerfile.ce
