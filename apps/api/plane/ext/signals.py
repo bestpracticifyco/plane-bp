@@ -185,6 +185,19 @@ def intake_created_webhook(sender, instance, created, **kwargs):
     )
 
 
+@receiver(post_save, sender=IntakeIssue, dispatch_uid="plane_ext_intake_notify_admins")
+def intake_notify_admins(sender, instance, created, **kwargs):
+    """A new Intake item reaches no approver upstream (flag ext.intake_notify). Subscribe the project's
+    Admins now, and email them once the submission is committed. See plane/ext/intake_notify.py."""
+    if not created or not instance.workspace_id or not services.is_enabled(instance.workspace_id, "ext.intake_notify"):
+        return
+    from . import intake_notify, tasks
+
+    if intake_notify.subscribe_admins(instance):
+        ii = str(instance.id)
+        transaction.on_commit(lambda: tasks.email_intake_admins.delay(ii))
+
+
 # ---------------------------------------------------------------------------------------------
 # Guests limited to their own items (flag ext.access_hardening)
 # ---------------------------------------------------------------------------------------------
