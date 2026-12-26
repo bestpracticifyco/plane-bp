@@ -41,6 +41,7 @@ FLAG_DEFAULTS = {
     "ext.attendance": False,  # Clock in / Clock out into each person's own Staff file
     "ext.bulk_edit": False,  # select many work items and change status/priority/assignees/... at once
     "ext.intake_notify": False,  # project Admins are subscribed to (and notified of) every new Intake submission
+    "ext.report_pages": False,  # the Governor writes its weekly reports as locked project Pages
 }
 _FLAG_CACHE_SECONDS = 60
 

@@ -4,7 +4,7 @@
 
 from django.urls import path
 
-from . import views, views_access, views_attendance, views_recurrence
+from . import views, views_access, views_attendance, views_pages, views_recurrence
 
 WS = "workspaces/<str:slug>"
 PRJ = WS + "/projects/<uuid:project_id>"
@@ -49,4 +49,5 @@ urlpatterns = [
     path(f"{PRJ}/recurrence/", views_recurrence.ProjectRecurrenceEndpoint.as_view(), name="ext-project-recurrence"),
     path(f"{ITEM}/recurrence/", views_recurrence.ItemRecurrenceEndpoint.as_view(), name="ext-item-recurrence"),
     path(f"{ITEM}/activity/", views.ActivityEndpoint.as_view(), name="ext-activity"),
+    path(f"{PRJ}/report-pages/", views_pages.ReportPageEndpoint.as_view(), name="ext-report-pages"),
 ]
