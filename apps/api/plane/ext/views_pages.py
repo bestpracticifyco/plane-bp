@@ -5,13 +5,13 @@ report stays inside Plane and project membership decides who can read it.
 
 Plane's public API has no pages. This endpoint upserts one project page by (external_source, external_id):
 the HTML replaces the page body and the stored editor binary is cleared, so the live server rebuilds it
-from the HTML the next time the page is opened. Pages are public to the project's members (never
-private: a private page would be visible to the Governor's own account only) and locked by default.
+from the HTML the next time the page is opened. Pages are public to the project's members (never private:
+a private page would be visible to the Governor's own account only) and locked by default. Nothing is
+archived or deleted here (the Governor has no archive or delete actions).
 """
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -31,7 +31,6 @@ def page_json(p, project_id):
         "external_source": p.external_source,
         "external_id": p.external_id,
         "is_locked": p.is_locked,
-        "archived_at": p.archived_at.isoformat() if p.archived_at else None,
         "updated_at": p.updated_at.isoformat() if p.updated_at else None,
     }
 
@@ -71,9 +70,8 @@ class ReportPageEndpoint(ExtBaseView):
             errors["name"] = ["a non-empty string"]
         if html is not None and (not isinstance(html, str) or len(html.encode()) > MAX_HTML):
             errors["description_html"] = [f"a string of at most {MAX_HTML} bytes"]
-        for key in ("is_locked", "archived"):
-            if key in data and not isinstance(data[key], bool):
-                errors[key] = ["true or false"]
+        if "is_locked" in data and not isinstance(data["is_locked"], bool):
+            errors["is_locked"] = ["true or false"]
         if errors:
             raise ValidationError(errors)
 
@@ -105,7 +103,5 @@ class ReportPageEndpoint(ExtBaseView):
                     page.description_stripped = None
                 if "is_locked" in data:
                     page.is_locked = data["is_locked"]
-            if "archived" in data:
-                page.archived_at = timezone.now().date() if data["archived"] else None
-            page.save()
+                page.save()
         return Response(page_json(page, project.id), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)

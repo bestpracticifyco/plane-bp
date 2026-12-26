@@ -50,18 +50,13 @@ def test_admin_creates_a_locked_project_page_then_updates_it(client_for, people,
 
 
 @pytest.mark.django_db
-def test_archive_unlock_and_list(client_for, people, project, url, on):
+def test_unlock_and_list(client_for, people, project, url, on):
     c = client_for(people["admin"])
     c.put(url, body(), format="json")
     c.put(url, body(external_id="weekly-2027-W02", name="Weekly 2027-W02"), format="json")
-    r = c.put(
-        url,
-        {"external_source": SRC, "external_id": "weekly-2027-W01", "archived": True, "is_locked": False},
-        format="json",
-    )
-    assert r.status_code == 200 and r.json()["archived_at"] and not r.json()["is_locked"]
-    r = c.put(url, {"external_source": SRC, "external_id": "weekly-2027-W01", "archived": False}, format="json")
-    assert r.json()["archived_at"] is None
+    r = c.put(url, {"external_source": SRC, "external_id": "weekly-2027-W01", "is_locked": False}, format="json")
+    assert r.status_code == 200 and not r.json()["is_locked"]
+    assert Page.objects.get(external_id="weekly-2027-W01").description_html == "<h2>Hi</h2>"  # body untouched
 
     r = client_for(people["member"]).get(url, {"external_source": SRC})
     assert r.status_code == 200
@@ -108,7 +103,6 @@ def test_guests_and_outsiders_cannot_list(client_for, people, url, on):
         {"description_html": 5},
         {"description_html": "x" * 1_000_001},
         {"is_locked": "yes"},
-        {"archived": 1},
     ],
 )
 def test_bad_requests(client_for, people, url, on, bad):
