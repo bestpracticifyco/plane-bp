@@ -16,13 +16,20 @@ def queued(monkeypatch):
     """Record the ext notify task instead of queueing it; drop upstream's tasks (no broker in tests)."""
     from celery.app.task import Task
 
-    seen = []
+    class Seen(list):
+        pass
+
+    seen = Seen()
 
     def delay(self, *a, **kw):
         if self.name == "plane.ext.tasks.notify_api_comment":
             seen.append(a[0] if a else kw["comment_id"])
+        if self.name.endswith("issue_activities_task.issue_activity"):
+            upstream.append(kw)
 
+    upstream = []
     monkeypatch.setattr(Task, "delay", delay)
+    seen.upstream = upstream
     return seen
 
 
@@ -48,6 +55,29 @@ def test_api_comment_queues_the_notification(
 ):
     c = _post(client_for, people["admin"], ws, project, issue, "/api/v1", django_capture_on_commit_callbacks)
     assert queued == [str(c.id)]
+
+
+def test_end_to_end_with_upstreams_real_activity_task(
+    client_for, people, ws, project, issue, queued, on, django_capture_on_commit_callbacks
+):
+    """The real /api/v1 path: upstream's activity row has no comment link; the ext task finds it by content,
+    links it, and the subscriber is notified with the comment's text."""
+    from plane.bgtasks.issue_activities_task import issue_activity
+
+    IssueSubscriber.objects.create(issue=issue, subscriber=people["member"], project=project, workspace=ws)
+    c = _post(client_for, people["admin"], ws, project, issue, "/api/v1", django_capture_on_commit_callbacks)
+    (kw,) = queued.upstream
+    assert kw.get("notification", False) is False  # upstream's API path never notifies
+    issue_activity(**kw)  # run upstream's task as the worker would
+    act = IssueActivity.objects.get(issue=issue, field="comment")
+    assert act.issue_comment_id is None  # the upstream gap
+    assert tasks.notify_api_comment(str(c.id)) == "sent"
+    act.refresh_from_db()
+    assert act.issue_comment_id == c.id
+    (n,) = Notification.objects.filter(entity_identifier=issue.id)
+    assert n.receiver_id == people["member"].id
+    assert "Weekly report is ready" in n.data["issue_activity"]["issue_comment"]
+    assert tasks.notify_api_comment(str(c.id)) == "sent"  # already linked: found directly
 
 
 def test_web_comments_and_flag_off_are_left_to_upstream(

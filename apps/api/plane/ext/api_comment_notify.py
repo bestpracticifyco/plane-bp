@@ -9,6 +9,7 @@ web app's comment endpoint would: the item's subscribers get the in-app notifica
 preferences, the email. No upstream file changes.
 """
 
+import datetime as dt
 import json
 
 from django.core.serializers.json import DjangoJSONEncoder
@@ -22,6 +23,24 @@ def from_api(request):
     return request is not None and request.path.startswith(API_PREFIX)
 
 
+def activity_for(c):
+    """Upstream's /api/v1 comment endpoint serialises the comment before it has an id, so its activity row
+    has no issue_comment. Match it instead: same item, author and text, unlinked, written just after."""
+    return (
+        IssueActivity.objects.filter(
+            issue_id=c.issue_id,
+            field="comment",
+            verb="created",
+            issue_comment__isnull=True,
+            actor_id=c.actor_id,
+            new_value=c.comment_html,
+            created_at__gte=c.created_at - dt.timedelta(seconds=30),
+        )
+        .order_by("created_at")
+        .first()
+    )
+
+
 def notify(comment_id):
     """'sent', 'waiting' (upstream's activity task has not written the row yet) or 'gone'."""
     from plane.app.serializers import IssueActivitySerializer
@@ -32,7 +51,12 @@ def notify(comment_id):
         return "gone"
     acts = list(IssueActivity.objects.filter(issue_comment_id=c.id, field="comment", verb="created"))
     if not acts:
-        return "waiting"
+        act = activity_for(c)
+        if act is None:
+            return "waiting"
+        act.issue_comment = c  # upstream's /api/v1 path leaves the link empty; the item's activity feed gains it too
+        act.save(update_fields=["issue_comment"])
+        acts = [act]
     notifications(
         type="comment.activity.created",
         issue_id=str(c.issue_id),
