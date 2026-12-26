@@ -34,3 +34,14 @@ def email_intake_admins(intake_issue_id):
     from . import intake_notify
 
     return intake_notify.email_admins(intake_issue_id)
+
+
+@shared_task(name="plane.ext.tasks.notify_api_comment", bind=True, max_retries=6)
+def notify_api_comment(self, comment_id):
+    """Retries while upstream's activity task (queued at the same time) has not written its row."""
+    from . import api_comment_notify
+
+    out = api_comment_notify.notify(comment_id)
+    if out == "waiting":
+        raise self.retry(countdown=5)
+    return out

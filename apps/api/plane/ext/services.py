@@ -42,6 +42,7 @@ FLAG_DEFAULTS = {
     "ext.bulk_edit": False,  # select many work items and change status/priority/assignees/... at once
     "ext.intake_notify": False,  # project Admins are subscribed to (and notified of) every new Intake submission
     "ext.report_pages": False,  # the Governor writes its weekly reports as locked project Pages
+    "ext.api_comment_notify": False,  # comments posted through /api/v1 notify subscribers like web comments
 }
 _FLAG_CACHE_SECONDS = 60
 

@@ -9,7 +9,7 @@ receiver on Plane's Issue model, so no upstream file changes. The guard only run
 user-initiated saves (a request user is present) to avoid breaking background tasks.
 """
 
-from crum import get_current_user
+from crum import get_current_request, get_current_user
 from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
@@ -19,6 +19,7 @@ from rest_framework.exceptions import ValidationError
 from plane.db.models import (
     IntakeIssue,
     Issue,
+    IssueComment,
     IssueSubscriber,
     Notification,
     Project,
@@ -196,6 +197,24 @@ def intake_notify_admins(sender, instance, created, **kwargs):
     if intake_notify.subscribe_admins(instance):
         ii = str(instance.id)
         transaction.on_commit(lambda: tasks.email_intake_admins.delay(ii))
+
+
+@receiver(post_save, sender=IssueComment, dispatch_uid="plane_ext_api_comment_notify")
+def api_comment_notify(sender, instance, created, **kwargs):
+    """A comment posted through /api/v1 notifies like a web comment (flag ext.api_comment_notify).
+    See plane/ext/api_comment_notify.py."""
+    if not created or not instance.workspace_id:
+        return
+    from . import api_comment_notify as acn
+
+    if not acn.from_api(get_current_request()):
+        return
+    if not services.is_enabled(instance.workspace_id, "ext.api_comment_notify"):
+        return
+    from . import tasks
+
+    cid = str(instance.id)
+    transaction.on_commit(lambda: tasks.notify_api_comment.delay(cid))
 
 
 # ---------------------------------------------------------------------------------------------
